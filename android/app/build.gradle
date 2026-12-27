@@ -1,4 +1,3 @@
-
 plugins {
     id "com.android.application"
     id "org.jetbrains.kotlin.android"
@@ -7,7 +6,10 @@ plugins {
 
 android {
     namespace = "com.rosenote.rose_note"
-    compileSdk = flutter.compileSdkVersion
+
+    // Required by current Android dependencies
+    compileSdk = 36
+
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
