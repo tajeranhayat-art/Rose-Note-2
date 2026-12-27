@@ -1,0 +1,54 @@
+name: rose_note
+description: ROSE NOTE — Your Notes, Your World. Offline-first professional note-taking app.
+publish_to: 'none'
+version: 2.0.0+2
+
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  provider: ^6.1.2
+  sqflite: ^2.4.1
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  uuid: ^4.5.1
+  intl: ^0.20.2
+  collection: ^1.18.0
+  crypto: ^3.0.6
+  archive: ^3.6.1
+  equatable: ^2.0.7
+  shamsi_date: ^1.0.18
+  image_picker: ^1.1.2
+  file_picker: ^8.1.6
+  open_filex: ^4.6.0
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.0
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  flutter_staggered_grid_view: ^0.7.0
+  flutter_colorpicker: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  sqflite_common_ffi: ^2.3.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/data/
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700
