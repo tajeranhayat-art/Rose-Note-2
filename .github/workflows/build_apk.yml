@@ -45,8 +45,8 @@ jobs:
       - name: Build Release APK
         run: |
           flutter build apk --release \
-            --android-skip-build-dependency-validation
 
+           b
       - name: Rename APK
         run: |
           mkdir -p release
