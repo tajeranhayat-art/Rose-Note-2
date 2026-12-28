@@ -318,9 +318,10 @@ class _EditorScreenState extends State<EditorScreen> {
 
   if (!mounted || refreshedNote == null) return;
 
-  setState(() {
+     setState(() {
     _note = refreshedNote;
     _saved = true;
     _saving = false;
   });
   }
+}
