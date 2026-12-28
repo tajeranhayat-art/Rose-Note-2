@@ -1,6 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 import '../../app/app_state.dart';
 import '../../core/utils/calendar_utils.dart';
@@ -415,12 +415,21 @@ class TasksScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed: () async {
-                        final selectedDate = await showDatePicker(
-                          context: dialogContext,
-                          initialDate: due ?? DateTime.now(),
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(2100),
-                        );
+                        final selectedDate =
+                            state.calendarType == 'jalali'
+                                ? await _pickJalaliDate(
+                                    dialogContext,
+                                    initialDate: due ?? DateTime.now(),
+                                    firstDate: DateTime(2000),
+                                    lastDate: DateTime(2100),
+                                    fa: fa,
+                                  )
+                                : await showDatePicker(
+                                    context: dialogContext,
+                                    initialDate: due ?? DateTime.now(),
+                                    firstDate: DateTime(2000),
+                                    lastDate: DateTime(2100),
+                                  );
 
                         if (selectedDate == null) return;
 
@@ -452,7 +461,7 @@ class TasksScreen extends StatelessWidget {
                             ? (fa
                                 ? 'تعیین تاریخ و ساعت'
                                 : 'Set date & time')
-                            : '${due!.year}/${due!.month}/${due!.day} '
+                            : '${state.calendarType == 'jalali' ? CalendarUtils.formatJalali(due!) : CalendarUtils.formatGregorian(due!)} '
                                 '${due!.hour.toString().padLeft(2, '0')}:'
                                 '${due!.minute.toString().padLeft(2, '0')}',
                       ),
@@ -562,6 +571,230 @@ class TasksScreen extends StatelessWidget {
     }
 
     title.dispose();
+  }
+
+  Future<DateTime?> _pickJalaliDate(
+    BuildContext context, {
+    required DateTime initialDate,
+    required DateTime firstDate,
+    required DateTime lastDate,
+    required bool fa,
+  }) async {
+    final initialJalali = Jalali.fromDateTime(initialDate);
+    final firstJalali = Jalali.fromDateTime(firstDate);
+    final lastJalali = Jalali.fromDateTime(lastDate);
+
+    const monthNamesFa = [
+      'فروردین',
+      'اردیبهشت',
+      'خرداد',
+      'تیر',
+      'مرداد',
+      'شهریور',
+      'مهر',
+      'آبان',
+      'آذر',
+      'دی',
+      'بهمن',
+      'اسفند',
+    ];
+
+    const monthNamesEn = [
+      'Farvardin',
+      'Ordibehesht',
+      'Khordad',
+      'Tir',
+      'Mordad',
+      'Shahrivar',
+      'Mehr',
+      'Aban',
+      'Azar',
+      'Dey',
+      'Bahman',
+      'Esfand',
+    ];
+
+    const weekdaysFa = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+    const weekdaysEn = ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'];
+
+    return showDialog<DateTime>(
+      context: context,
+      builder: (dialogContext) {
+        var visibleMonth = initialJalali.withDay(1);
+
+        return StatefulBuilder(
+          builder: (dialogContext, setPickerState) {
+            final monthIndex =
+                visibleMonth.year * 12 + visibleMonth.month;
+            final firstMonthIndex =
+                firstJalali.year * 12 + firstJalali.month;
+            final lastMonthIndex =
+                lastJalali.year * 12 + lastJalali.month;
+
+            final offset = visibleMonth.weekDay - 1;
+            final daysInMonth = visibleMonth.monthLength;
+            final selectedJalali = Jalali.fromDateTime(initialDate);
+
+            return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              title: Row(
+                children: [
+                  IconButton(
+                    onPressed: monthIndex > firstMonthIndex
+                        ? () {
+                            setPickerState(() {
+                              visibleMonth =
+                                  visibleMonth.addMonths(-1);
+                            });
+                          }
+                        : null,
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Text(
+                      '${fa ? monthNamesFa[visibleMonth.month - 1] : monthNamesEn[visibleMonth.month - 1]} ${visibleMonth.year}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: monthIndex < lastMonthIndex
+                        ? () {
+                            setPickerState(() {
+                              visibleMonth =
+                                  visibleMonth.addMonths(1);
+                            });
+                          }
+                        : null,
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 300,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: (fa ? weekdaysFa : weekdaysEn)
+                          .map(
+                            (day) => Expanded(
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: Text(
+                                    day,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    GridView.count(
+                      crossAxisCount: 7,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: List.generate(42, (index) {
+                        final day = index - offset + 1;
+
+                        if (day < 1 || day > daysInMonth) {
+                          return const SizedBox.shrink();
+                        }
+
+                        final jalaliDay = Jalali(
+                          visibleMonth.year,
+                          visibleMonth.month,
+                          day,
+                        );
+
+                        final converted = jalaliDay.toDateTime();
+
+                        final date = DateTime(
+                          converted.year,
+                          converted.month,
+                          converted.day,
+                        );
+
+                        final minDay = DateTime(
+                          firstDate.year,
+                          firstDate.month,
+                          firstDate.day,
+                        );
+
+                        final maxDay = DateTime(
+                          lastDate.year,
+                          lastDate.month,
+                          lastDate.day,
+                        );
+
+                        final enabled =
+                            !date.isBefore(minDay) &&
+                            !date.isAfter(maxDay);
+
+                        final selected =
+                            jalaliDay.year == selectedJalali.year &&
+                            jalaliDay.month == selectedJalali.month &&
+                            jalaliDay.day == selectedJalali.day;
+
+                        return Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: selected
+                              ? FilledButton(
+                                  onPressed: enabled
+                                      ? () => Navigator.pop(
+                                            dialogContext,
+                                            date,
+                                          )
+                                      : null,
+                                  style: FilledButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: Size.zero,
+                                  ),
+                                  child: Text('$day'),
+                                )
+                              : TextButton(
+                                  onPressed: enabled
+                                      ? () => Navigator.pop(
+                                            dialogContext,
+                                            date,
+                                          )
+                                      : null,
+                                  style: TextButton.styleFrom(
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: Size.zero,
+                                  ),
+                                  child: Text('$day'),
+                                ),
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(fa ? 'انصراف' : 'Cancel'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 }
 
