@@ -1,3 +1,4 @@
+
 name: Build ROSE NOTE V2 APK
 
 on:
@@ -17,7 +18,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android Release APK
+    name: Build Signed Android Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -29,6 +30,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Decode Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/rose-note-release.jks
+
+          cat > android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=rose-note-release.jks
+          EOF
 
       - name: Configure Android SDK
         run: |
@@ -55,20 +77,22 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Release APK
+      - name: Build Signed Release APK
         run: flutter build apk --release
+
+      - name: Verify APK Signature
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose build/app/outputs/flutter-apk/app-release.apk
 
       - name: Rename APK
         run: |
           mkdir -p release
-          cp build/app/outputs/flutter-apk/app-release.apk \
-             release/ROSE-NOTE-V2.apk
+          cp build/app/outputs/flutter-apk/app-release.apk release/ROSE-NOTE-V2.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ROSE-NOTE-V2
+          name: ROSE-NOTE-V2-SIGNED
           path: release/ROSE-NOTE-V2.apk
           if-no-files-found: error
           retention-days: 30
-
