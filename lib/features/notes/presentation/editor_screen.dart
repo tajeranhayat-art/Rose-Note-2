@@ -276,10 +276,51 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _pickCategory(AppState state, bool fa) async {
-    final selected = await showModalBottomSheet<String?>(context: context, builder: (ctx) => SafeArea(child: ListView(shrinkWrap: true, children: [
-      ListTile(title: Text(fa ? 'بدون دسته‌بندی' : 'Uncategorized'), onTap: () => Navigator.pop(ctx, '')),
-      ...state.categories.map((c) => ListTile(title: Text(c.name), onTap: () => Navigator.pop(ctx, c.id))),
-    ])));
-    if (selected != null && _note != null) { await state.setNoteCategory(_note!.id, selected.isEmpty ? null : selected); }
+  final selected = await showModalBottomSheet<String?>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          ListTile(
+            title: Text(fa ? 'بدون دسته‌بندی' : 'Uncategorized'),
+            onTap: () => Navigator.pop(ctx, ''),
+          ),
+          ...state.categories.map(
+            (c) => ListTile(
+              title: Text(c.name),
+              onTap: () => Navigator.pop(ctx, c.id),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  if (selected == null || _note == null) return;
+
+  // جلوگیری از اجرای ذخیره خودکار زمان‌بندی‌شده
+  _debounce?.cancel();
+
+  // ذخیره عنوان و محتوای فعلی یادداشت
+  await _save();
+
+  if (!mounted || _note == null) return;
+
+  final noteId = _note!.id;
+  final categoryId = selected.isEmpty ? null : selected;
+
+  // ذخیره دسته‌بندی انتخاب‌شده
+  await state.setNoteCategory(noteId, categoryId);
+
+  // دریافت مجدد یادداشت با دسته‌بندی جدید
+  final refreshedNote = await _repo.getById(noteId);
+
+  if (!mounted || refreshedNote == null) return;
+
+  setState(() {
+    _note = refreshedNote;
+    _saved = true;
+    _saving = false;
+  });
   }
-}
