@@ -12,6 +12,17 @@ subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
 
+// Apply Android API 36 to every Android module,
+// including Flutter plugin modules.
+subprojects {
+    afterEvaluate {
+        def androidExtension = extensions.findByName("android")
+        if (androidExtension != null) {
+            androidExtension.compileSdk = 36
+        }
+    }
+}
+
 subprojects {
     project.evaluationDependsOn(":app")
 }
